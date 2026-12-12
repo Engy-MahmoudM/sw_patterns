@@ -4,6 +4,11 @@ One section per build step (spec section 14). Written for the team to reuse in t
 Build environment used: Windows 11, MSVC 19.40 (Visual Studio 2022), CMake bundled with Visual Studio,
 Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
+> **Note:** the steps below are the build history. In "Lecture alignment" (the last section), Factory,
+> Observer, Strategy and Command were reshaped to follow the course lectures, so some class names in
+> earlier steps (`PostFactory`, `CommandHistory`, `publishEvent`, `wants()`) no longer exist. The last
+> section lists every rename.
+
 ### Step 1: Skeleton, CMake, common utilities
 - **What was built:**
   - `CMakeLists.txt`: C++17, warnings on (`-Wall -Wextra` or `/W4` on MSVC), one static library `savr_core`, a test loop.
@@ -598,7 +603,7 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
   - `docs/report_draft.md`: a draft of all 10 required report sections, with real class and file names and one post's life.
   - `docs/contribution_notes.md`: an empty 5-8 sentence slot per member (A, B, C) for the humans to fill.
   - `docs/screenshots/gui_board.png`, `gui_receiver.png`, `gui_time.png`: real screenshots of the running GUI.
-- **Pattern roles:** no change; see the full table in `docs/report_draft.md` section 5.
+- **Pattern roles:** no change; see the full table in section 5 of `docs/Savr_Report Final.docx` (`report_draft.md` was later removed).
 - **Design problem it solves:** the team must be able to build, run and explain the project without help, on another machine.
 - **How it works:** a style audit was run over all C++ code.
   - No `auto`, lambdas, `new`/`delete`, `dynamic_cast`, templates, macros or `std::function`.
@@ -625,3 +630,57 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 - **Pattern roles:** none. Only the look changed; every screen sends the same protocol lines as before.
 - **Behaviour changes:** success messages ("Food posted as post #3", "Post #1 reserved for receiver #3") now appear as a toast instead of a message box. Errors, including the safety chain's rejection reasons, are still shown in a message box. Registering a user, loading demo data, moving the clock and choosing a rule now also confirm with a toast.
 - **Test result:** a script started the real GUI against `build/Debug/server.exe`, loaded the demo data, posted, claimed, resolved and advanced the clock, then took screenshots of every screen. The screenshots in `docs/screenshots/` were replaced with these.
+
+### Lecture alignment (after the GUI redesign)
+- **Why:** the code was compared with the course lectures (Strategy: SimUDuck, Observer: weather station,
+  Decorator: Starbuzz, Factory: pizza store and bank branches, Command: remote control). Four patterns had
+  the right idea but a different structure, so they were reshaped to match. The app's behaviour did not
+  change: a scripted 70-command server session and the console demo give byte-for-byte the same output
+  before and after.
+- **Factory -> Factory Method.** `PostFactory` was a *Simple Factory*: one class with an if/else on the
+  type. Lecture 6 calls that "an idiom, not a formal design pattern". It is now a Factory Method, like
+  `PizzaStore` / `AccountBranch`:
+  - `core/patterns/factory/post_creator.hpp/.cpp`: abstract Creator `PostCreator` with the fixed workflow
+    `orderPost()` (create, then attach the basic pickup) and the pure virtual factory method `createPost()`.
+  - Concrete Creators `CookedMealCreator`, `BakeryItemCreator`, `PackagedFoodCreator`, `ProduceCreator`;
+    each creates one Concrete Product.
+  - The Facade keeps one creator per type word (`creators_["cooked"] = ...`); an unknown word still gives
+    `Unknown post type: <word>`.
+- **Observer.**
+  - New interface `Subject` (`core/patterns/observer/subject.hpp`) with `registerObserver`,
+    `removeObserver` and `notifyObservers`.
+  - `PostBoard` is now the Concrete Subject. It owns its state (the latest event), and
+    `setEvent()` -> `eventChanged()` -> `notifyObservers()` mirrors `setMeasurements()` ->
+    `measurementsChanged()` -> `notifyObservers()`.
+  - `Observer` has only `update()`. The board calls it on every observer, and each Donor and Receiver
+    decides inside `update()` whether the event concerns it (the old `wants()` filter is now the private
+    `concerns()`).
+- **Strategy.** The Context now HAS-A strategy, like `Duck` has a `FlyBehavior`:
+  - `FoodPost` holds `pickupStrategy_` (FIRST_COME by default) with `setPickupStrategy()`.
+  - `performChoose()` delegates to the strategy; `LiveState::resolveClaims(post)` calls
+    `post.performChoose()`.
+  - The Facade (Client) still picks the concrete strategy by name; `ResolveClaimsCommand` gives it to
+    the post before resolving.
+- **Command.** The Invoker now works like the remote control:
+  - `CommandInvoker` (`core/patterns/command/command_invoker.hpp/.cpp`, was `CommandHistory`) has
+    `setCommand()`, `buttonWasPressed()` and `undoButtonWasPushed()`.
+  - It keeps every executed command on a stack, so undo can go back more than one step.
+  - Each command has one Receiver, `FoodPost`. The Facade raises the board event after the button is
+    pressed, so the commands no longer know `PostBoard`.
+- **Decorator:** already matched lecture 5 (`PickupService` = `Beverage`, `PickupOption` =
+  `CondimentDecorator`); only the diagram changed.
+- **UML:** `factory.mmd`, `observer.mmd`, `strategy.mmd`, `command.mmd`, `decorator.mmd`, `facade.mmd`
+  and `overall.mmd` were redrawn in the lecture style: `<<interface>>` boxes, dashed "implements" arrows,
+  and the overridden methods listed in every concrete class.
+- **Renames:** `PostFactory::createPost` -> `PostCreator::orderPost` / `createPost`;
+  `subscribe` / `unsubscribe` / `publishEvent` -> `registerObserver` / `removeObserver` / `setEvent`;
+  `Observer::wants` removed; `FoodPost::resolveClaims(strategy)` -> `setPickupStrategy()` +
+  `resolveClaims()`; `CommandHistory::run` / `undoLast` -> `CommandInvoker::setCommand` +
+  `buttonWasPressed` / `undoButtonWasPushed`.
+- **Kept on purpose:**
+  - `std::shared_ptr` instead of the lectures' raw pointers, so nothing has to be deleted by hand.
+  - The Facade registers the users with the board; an object owned by a `shared_ptr` cannot safely
+    register itself from its own constructor.
+  - Undo keeps a stack instead of one `undoCommand`, because the app already offered multi-step undo.
+- **Test result:** 0 warnings, `ctest` 12/12 passed; `test_factory`, `test_observer`, `test_strategy`,
+  `test_state` and `test_command` were updated for the new names.

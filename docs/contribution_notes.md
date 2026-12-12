@@ -6,7 +6,6 @@ design decision you made or can defend, one bug or problem you solved, and what 
 
 Spec section 18 ownership. Each member is the main author of one of the five core patterns
 (Factory, State, Observer, Strategy, Decorator), plus one more pattern or part of similar size.
-This matches section 11 of `Savr_Report.docx`.
 
 | Member | Owns (main author) | GUI part | Also reviews |
 |---|---|---|---|

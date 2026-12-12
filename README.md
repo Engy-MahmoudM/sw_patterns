@@ -21,10 +21,10 @@ Patterns: **Tier 1:** Factory, State, Observer, Strategy, Chain of Responsibilit
 | `core/common/` | `Clock` (simulated minutes), the error types, `EventType` |
 | `core/models/` | `User`, `Donor`, `Receiver`; `FoodPost` and its 4 food types; `PostData`, `ClaimRequest` |
 | `core/repository/` | `PostRepository`: stores and finds posts |
-| `core/patterns/factory/` | `PostFactory` |
+| `core/patterns/factory/` | `PostCreator` (Factory Method) and the 4 concrete creators |
 | `core/patterns/state/` | `PostState` and the 5 states |
 | `core/patterns/chain/` | `Validator` and the 5 safety checks |
-| `core/patterns/observer/` | `Observer`, `PostBoard` |
+| `core/patterns/observer/` | `Subject`, `Observer`, `PostBoard` |
 | `core/patterns/strategy/` | `PickupStrategy` and the 3 pickup rules |
 | `core/patterns/facade/` | `SurplusService`, the only entry point for the protocol and the demo |
 | `core/patterns/decorator/`, `command/`, `adapter/` | Tier 2 patterns |
@@ -32,7 +32,7 @@ Patterns: **Tier 1:** Factory, State, Observer, Strategy, Chain of Responsibilit
 | `core/apps/` | `server_main.cpp` (used by the GUI), `demo_main.cpp` (console demo) |
 | `tests/` | one test program per pattern, plus models, protocol and urgency |
 | `gui/` | `main.py`, `backend_client.py`, `theme.py` (colours, fonts, styles), `sidebar.py`, `tabs/` (Users, Donor, Receiver, Board, Time and rules) |
-| `docs/` | `walkthrough.md` (one section per build step), `change_requests.md`, `report_draft.md`, `uml/` (Mermaid), `screenshots/`, `contribution_notes.md` |
+| `docs/` | `walkthrough.md` (one section per build step), `change_requests.md`, `Savr_Report Final.docx` (the report), `uml/` (Mermaid), `screenshots/`, `contribution_notes.md` |
 
 Suggested reading order: `baseline_before/messy_version.cpp`, then `core/models/food_post.hpp`, then
 the patterns in build order (factory, state, chain, observer, strategy), then

@@ -6,7 +6,7 @@ is added; **edit** means an existing file changes.
 
 | Change request | Files or places edited (before) | Files edited (after) | Pattern |
 |---|---|---|---|
-| **CR1: add a "produce" food type** | 1 file, **6 places**, all if/else on `postType`: `maxShelfMinutes()` (l. 26), `defaultUnit()` (l. 37), `describe()` (l. 47), `validate()` shelf-life branch (l. 73-79) and allergen branch (l. 80), `makePost()` (l. 147-156). Missing one place gives a silent bug (e.g. shelf life 0). | **New:** class `Produce` in `core/models/food_post.hpp/.cpp` (answers `maxShelfMinutes`, `defaultUnit`, `describe`, `needsAllergenList`). **Edit:** one `if (data.postType == "produce")` line in `core/patterns/factory/post_factory.cpp`. Validators, Facade, protocol unchanged. (Optional GUI: one word in the `FOOD_TYPES` list.) | Factory |
+| **CR1: add a "produce" food type** | 1 file, **6 places**, all if/else on `postType`: `maxShelfMinutes()` (l. 26), `defaultUnit()` (l. 37), `describe()` (l. 47), `validate()` shelf-life branch (l. 73-79) and allergen branch (l. 80), `makePost()` (l. 147-156). Missing one place gives a silent bug (e.g. shelf life 0). | **New:** class `Produce` in `core/models/food_post.hpp/.cpp` (answers `maxShelfMinutes`, `defaultUnit`, `describe`, `needsAllergenList`). **New:** class `ProduceCreator` (Concrete Creator) in `core/patterns/factory/post_creator.hpp/.cpp`. **Edit:** one `creators_["produce"] = ...` line in the `SurplusService` constructor. Validators, other creators, protocol unchanged. (Optional GUI: one word in the `FOOD_TYPES` list.) | Factory |
 | **CR2: add a WhatsApp alert** | 1 file, **3 methods**: every `std::cout << "SMS sent to ..."` in `claim()` (l. 102), `resolve()` (l. 114), `cancel()` (l. 125) must be changed or duplicated, plus a new contact field in `MessyReceiver`. | **New:** `WhatsAppChannel` adapter in `core/patterns/adapter/channels.hpp/.cpp` (the fake service `FakeWhatsAppApi` stands for the external library). **Edit:** one `else if (channelName == "WHATSAPP")` in `SurplusService::setChannel` (`surplus_service_tier2.cpp`). `Receiver`, `PostBoard` and all actions unchanged. | Observer (+ Adapter) |
 | **CR3: add a new safety rule** | 1 file: the ~40-line nested `validate()` (l. 61-88) must be edited in the middle, risking the other rules. | **New:** one `Validator` subclass (e.g. `PhotoCheck`, shown in `tests/test_chain.cpp`). **Edit:** one `addToEnd(...)` line in `buildDefaultChain()` (`core/patterns/chain/validators.cpp`). No other validator changes. | Chain of Responsibility |
 | **CR4: add a "closest first" pickup rule** | 1 file: rewrite `resolve()` (l. 110-118), which hard-codes `requests[0]`, and add a flag + if/else to choose between rules. | **New:** `ClosestFirst` in `core/patterns/strategy/strategies.hpp/.cpp`. **Edit:** one `else if (name == "CLOSEST_FIRST")` in `SurplusService::setStrategy` (`surplus_service.cpp`). `FoodPost` and the states unchanged. (Optional GUI: one word in `PICKUP_RULES`.) | Strategy |
@@ -16,10 +16,10 @@ is added; **edit** means an existing file changes.
 
 | Change | New files/classes | Registration line (the only edit) |
 |---|---|---|
-| New post type (Factory) | 1 subclass of `FoodPost` | `PostFactory::createPost` if/else |
+| New post type (Factory Method) | 1 subclass of `FoodPost` + 1 subclass of `PostCreator` | one `creators_[...]` line in the `SurplusService` constructor |
 | New safety rule (Chain) | 1 subclass of `Validator` | `buildDefaultChain()` `addToEnd` |
 | New pickup rule (Strategy) | 1 subclass of `PickupStrategy` | `SurplusService::setStrategy` if/else |
-| New observer (Observer) | 1 class with `wants` + `update` | one `board_->subscribe(...)` |
+| New observer (Observer) | 1 class that implements `update` | one `board_->registerObserver(...)` |
 | New GUI language | a new client program | none: the text protocol stays the same |
 | New pickup option (Decorator, Tier 2) | 1 subclass of `PickupOption` | `SurplusService::addOption` if/else |
 | New alert service (Adapter, Tier 2) | 1 subclass of `NotificationChannel` | `SurplusService::setChannel` if/else |
