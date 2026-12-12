@@ -12,7 +12,7 @@ enum class ReceiverType { CHARITY, INDIVIDUAL };
 string receiverTypeName(ReceiverType type);
 
 // Abstract base for everyone who uses the system. Holds identity, location and an inbox.
-// Every user is an Observer; Donor and Receiver decide which events they want.
+// Every user is an Observer; in update(), Donor and Receiver decide which events concern them.
 class User : public Observer {
 public:
     User(int id, const string& name, const string& area, int x, int y);
@@ -43,13 +43,14 @@ public:
     Donor(int id, const string& name, const string& businessName,
           const string& area, int x, int y, bool verified);
 
-    bool wants(EventType event, const FoodPost& post) const override;
     void update(EventType event, const FoodPost& post) override;
 
     const string& businessName() const { return businessName_; }
     bool isVerified() const { return verified_; }
 
 private:
+    bool concerns(EventType event, const FoodPost& post) const;
+
     string businessName_;
     bool verified_;
 };
@@ -61,7 +62,6 @@ public:
     Receiver(int id, const string& name, ReceiverType type, const string& area, int x, int y,
              const vector<string>& wantedAreas, const vector<string>& wantedTypes);
 
-    bool wants(EventType event, const FoodPost& post) const override;
     void update(EventType event, const FoodPost& post) override;
 
     ReceiverType type() const { return type_; }
@@ -70,6 +70,8 @@ public:
     void setChannel(const shared_ptr<NotificationChannel>& channel) { channel_ = channel; }
 
 private:
+    bool concerns(EventType event, const FoodPost& post) const;
+
     ReceiverType type_;
     vector<string> wantedAreas_;
     vector<string> wantedTypes_;

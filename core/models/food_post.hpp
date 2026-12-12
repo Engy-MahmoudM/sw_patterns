@@ -12,9 +12,10 @@ class PostState;
 class PickupStrategy;
 class PickupService;
 
-// Abstract Product (Factory) and Context (State): one surplus food post.
+// Abstract Product (Factory), Context (State) and Context (Strategy): one surplus food post.
 // Each food type is a subclass that answers its own questions (shelf life, unit, ...).
 // Each lifecycle action is forwarded to the current state object.
+// The post HAS-A PickupStrategy and delegates "who wins?" to it (performChoose()).
 class FoodPost {
 public:
     FoodPost(int id, const shared_ptr<Donor>& donor, const PostData& data, int now);
@@ -28,7 +29,7 @@ public:
 
     void publish();
     void requestClaim(const ClaimRequest& request);
-    void resolveClaims(const PickupStrategy& strategy);
+    void resolveClaims();
     void cancelClaim();
     void confirmPickup();
     void expire();
@@ -60,6 +61,10 @@ public:
     shared_ptr<Receiver> claimedBy() const { return claimedBy_; }
     void setClaimedBy(const shared_ptr<Receiver>& receiver);
 
+    void setPickupStrategy(const shared_ptr<PickupStrategy>& strategy) { pickupStrategy_ = strategy; }
+    shared_ptr<PickupStrategy> pickupStrategy() const { return pickupStrategy_; }
+    int performChoose() const;
+
     shared_ptr<PickupService> pickupService() const { return pickupService_; }
     void setPickupService(const shared_ptr<PickupService>& service) { pickupService_ = service; }
 
@@ -87,6 +92,7 @@ private:
     vector<ClaimRequest> requests_;
     shared_ptr<Receiver> claimedBy_;
     vector<string> history_;
+    shared_ptr<PickupStrategy> pickupStrategy_;
     shared_ptr<PickupService> pickupService_;
 };
 

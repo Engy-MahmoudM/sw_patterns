@@ -4,34 +4,46 @@
 #include "patterns/adapter/fake_services.hpp"
 #include "patterns/chain/validators.hpp"
 #include "patterns/command/claim_commands.hpp"
-#include "patterns/command/command_history.hpp"
-#include "patterns/decorator/pickup_service.hpp"
-#include "patterns/factory/post_factory.hpp"
+#include "patterns/command/command_invoker.hpp"
+#include "patterns/factory/post_creator.hpp"
 #include "patterns/observer/post_board.hpp"
 #include "patterns/strategy/strategies.hpp"
 #include "repository/post_repository.hpp"
 using namespace std;
 
 SurplusService::SurplusService()
-    : factory_(make_shared<PostFactory>()),
-      safetyChain_(buildDefaultChain()),
+    : safetyChain_(buildDefaultChain()),
       repository_(make_shared<PostRepository>()),
       board_(make_shared<PostBoard>()),
       strategy_(make_shared<FirstComeFirstServed>()),
       urgentStrategy_(make_shared<ClosestFirst>()),
-      history_(make_shared<CommandHistory>()),
+      invoker_(make_shared<CommandInvoker>()),
       smsApi_(make_shared<FakeSmsApi>()),
       whatsAppApi_(make_shared<FakeWhatsAppApi>()),
       emailApi_(make_shared<FakeEmailApi>()),
       nextUserId_(1),
-      nextPostId_(1) {}
+      nextPostId_(1) {
+    // One Concrete Creator per food type. A new type = a new creator + one line here.
+    creators_["cooked"] = make_shared<CookedMealCreator>();
+    creators_["bakery"] = make_shared<BakeryItemCreator>();
+    creators_["packaged"] = make_shared<PackagedFoodCreator>();
+    creators_["produce"] = make_shared<ProduceCreator>();
+}
+
+shared_ptr<PostCreator> SurplusService::findCreator(const string& postType) const {
+    map<string, shared_ptr<PostCreator>>::const_iterator found = creators_.find(postType);
+    if (found == creators_.end()) {
+        throw ValidationError("Unknown post type: " + postType);
+    }
+    return found->second;
+}
 
 int SurplusService::registerDonor(const string& name, const string& businessName,
                                   const string& area, int x, int y, bool verified) {
     shared_ptr<Donor> donor = make_shared<Donor>(nextUserId_, name, businessName, area, x, y, verified);
     nextUserId_ = nextUserId_ + 1;
     donors_.push_back(donor);
-    board_->subscribe(donor);
+    board_->registerObserver(donor);
     return donor->id();
 }
 
@@ -42,7 +54,7 @@ int SurplusService::registerReceiver(const string& name, ReceiverType type, cons
         make_shared<Receiver>(nextUserId_, name, type, area, x, y, wantedAreas, wantedTypes);
     nextUserId_ = nextUserId_ + 1;
     receivers_.push_back(receiver);
-    board_->subscribe(receiver);
+    board_->registerObserver(receiver);
     return receiver->id();
 }
 
@@ -53,16 +65,15 @@ PostResult SurplusService::postFood(int donorId, const PostData& data) {
     located.x = donor->x();
     located.y = donor->y();
 
-    shared_ptr<FoodPost> post = factory_->createPost(nextPostId_, donor, located, clock_.now());
+    shared_ptr<FoodPost> post = findCreator(located.postType)->orderPost(nextPostId_, donor, located, clock_.now());
     ValidationResult safety = safetyChain_->check(*post, clock_.now());
     if (!safety.ok) {
         return PostResult{false, 0, safety.reason};
     }
     nextPostId_ = nextPostId_ + 1;
-    post->setPickupService(make_shared<BasicPickup>());
     post->publish();
     repository_->add(post);
-    board_->publishEvent(EventType::PostLive, *post);
+    board_->setEvent(EventType::PostLive, *post);
     return PostResult{true, post->id(), ""};
 }
 
@@ -80,20 +91,24 @@ int SurplusService::resolveClaims(int postId) {
     if (post->isUrgent()) {
         rule = urgentStrategy_;
     }
-    shared_ptr<ResolveClaimsCommand> command = make_shared<ResolveClaimsCommand>(post, rule, board_);
-    history_->run(command);
+    shared_ptr<ResolveClaimsCommand> command = make_shared<ResolveClaimsCommand>(post, rule);
+    invoker_->setCommand(command);
+    invoker_->buttonWasPressed();
+    board_->setEvent(EventType::PostReserved, *post);
     return command->winnerId();
 }
 
 void SurplusService::cancelClaim(int postId) {
     shared_ptr<FoodPost> post = findPost(postId);
-    history_->run(make_shared<CancelClaimCommand>(post, board_));
+    invoker_->setCommand(make_shared<CancelClaimCommand>(post));
+    invoker_->buttonWasPressed();
+    board_->setEvent(EventType::ClaimCancelled, *post);
 }
 
 void SurplusService::confirmPickup(int postId) {
     shared_ptr<FoodPost> post = findPost(postId);
     post->confirmPickup();
-    board_->publishEvent(EventType::PostPickedUp, *post);
+    board_->setEvent(EventType::PostPickedUp, *post);
 }
 
 void SurplusService::advanceTime(int minutes) {
@@ -102,15 +117,17 @@ void SurplusService::advanceTime(int minutes) {
         int minutesLeft = post->expiresAt() - clock_.now();
         if (post->isOpen() && minutesLeft <= 0) {
             post->expire();
-            board_->publishEvent(EventType::PostExpired, *post);
+            board_->setEvent(EventType::PostExpired, *post);
         } else if (post->acceptsClaims() && !post->isUrgent() && minutesLeft <= URGENT_MINUTES) {
             post->markUrgent();
             post->addHistory("Marked urgent: " + to_string(minutesLeft) + " minutes left");
-            board_->publishEvent(EventType::PostUrgent, *post);
+            board_->setEvent(EventType::PostUrgent, *post);
         }
     }
 }
 
+// The Client picks a concrete strategy object; the post it is given to (in
+// ResolveClaimsCommand) only knows the abstract PickupStrategy.
 void SurplusService::setStrategy(const string& name) {
     if (name == "FIRST_COME") {
         strategy_ = make_shared<FirstComeFirstServed>();

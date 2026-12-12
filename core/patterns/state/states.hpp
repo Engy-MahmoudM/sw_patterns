@@ -13,7 +13,7 @@ public:
 class LiveState : public PostState {
 public:
     void requestClaim(FoodPost& post, const ClaimRequest& request) override;
-    void resolveClaims(FoodPost& post, const PickupStrategy& strategy) override;
+    void resolveClaims(FoodPost& post) override;
     void expire(FoodPost& post) override;
     void undoCancel(FoodPost& post, const shared_ptr<Receiver>& winner,
                     const vector<ClaimRequest>& requests) override;

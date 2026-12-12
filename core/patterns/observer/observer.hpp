@@ -4,11 +4,10 @@ using namespace std;
 
 class FoodPost;
 
-// Observer (abstract): anything that wants to hear about post events.
-// wants() holds the observer's own filter, so the board can stay generic.
+// Observer (interface): anything that wants to hear about post events.
+// update() is called for every event; each Concrete Observer decides what to do with it.
 class Observer {
 public:
     virtual ~Observer() {}
-    virtual bool wants(EventType event, const FoodPost& post) const = 0;
     virtual void update(EventType event, const FoodPost& post) = 0;
 };

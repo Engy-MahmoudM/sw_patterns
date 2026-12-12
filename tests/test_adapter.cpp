@@ -35,20 +35,20 @@ int main() {
     shared_ptr<Receiver> sara = make_shared<Receiver>(2, "Sara", ReceiverType::INDIVIDUAL, "Maadi", 2, 4,
                                                                 anything, anything);
     PostBoard board;
-    board.subscribe(sara);
+    board.registerObserver(sara);
     shared_ptr<FoodPost> post = soup(donor);
 
-    board.publishEvent(EventType::PostLive, *post);
+    board.setEvent(EventType::PostLive, *post);
     check(sara->inbox().size() == 1 && sms->sent().empty(), "without a channel the alert goes to the inbox only");
 
     sara->setChannel(make_shared<SmsChannel>(sms));
-    board.publishEvent(EventType::PostLive, *post);
+    board.setEvent(EventType::PostLive, *post);
     check(sms->sent().size() == 1 && sms->sent()[0].find("SMS to Sara: [PostLive] Post #1") == 0,
           "SmsChannel calls sendSms with the receiver as contact");
     check(sara->inbox().size() == 2, "the inbox still gets every message");
 
     sara->setChannel(make_shared<WhatsAppChannel>(whatsApp));
-    board.publishEvent(EventType::ClaimCancelled, *post);
+    board.setEvent(EventType::ClaimCancelled, *post);
     check(whatsApp->sent().size() == 1 && sms->sent().size() == 1, "after switching, alerts go to WhatsApp only");
 
     SurplusService service;

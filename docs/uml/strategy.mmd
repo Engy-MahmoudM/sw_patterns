@@ -1,30 +1,39 @@
-%% Strategy: the pickup rule is chosen from outside (SurplusService::setStrategy).
+%% Strategy: FoodPost (Context) HAS-A PickupStrategy and delegates performChoose() to it.
 classDiagram
+  class FoodPost {
+    <<Context>>
+    -pickupStrategy_ shared_ptr~PickupStrategy~
+    +performChoose() int
+    +setPickupStrategy(strategy)
+    +pickupStrategy() shared_ptr~PickupStrategy~
+    +resolveClaims()
+  }
   class PickupStrategy {
-    <<abstract Strategy>>
-    +choose(requests, post) int
-    +name() string
+    <<interface>>
+    +choose(requests, post)* int
+    +name()* string
   }
   class FirstComeFirstServed {
     <<Concrete Strategy>>
+    +choose(requests, post) int
+    +name() string
   }
   class CharityFirst {
     <<Concrete Strategy>>
+    +choose(requests, post) int
+    +name() string
   }
   class ClosestFirst {
     <<Concrete Strategy>>
-  }
-  class LiveState {
-    <<Context: resolves claims>>
-    +resolveClaims(post, strategy)
+    +choose(requests, post) int
+    +name() string
   }
   class SurplusService {
-    <<Facade: picks the strategy>>
-    -strategy_ shared_ptr~PickupStrategy~
+    <<Client: picks the strategy>>
     +setStrategy(name)
   }
-  PickupStrategy <|-- FirstComeFirstServed
-  PickupStrategy <|-- CharityFirst
-  PickupStrategy <|-- ClosestFirst
-  LiveState ..> PickupStrategy : choose()
-  SurplusService o--> "1" PickupStrategy : strategy_
+  FoodPost o--> "1" PickupStrategy : pickupStrategy_
+  PickupStrategy <|.. FirstComeFirstServed
+  PickupStrategy <|.. CharityFirst
+  PickupStrategy <|.. ClosestFirst
+  SurplusService ..> FoodPost : setPickupStrategy()

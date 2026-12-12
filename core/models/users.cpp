@@ -45,7 +45,8 @@ bool Receiver::wantsType(const string& postType) const {
     return listAllows(wantedTypes_, postType);
 }
 
-bool Donor::wants(EventType event, const FoodPost& post) const {
+// Only events about this donor's OWN posts: reserved, picked up or expired.
+bool Donor::concerns(EventType event, const FoodPost& post) const {
     if (!post.donor() || post.donor()->id() != id()) {
         return false;
     }
@@ -54,10 +55,14 @@ bool Donor::wants(EventType event, const FoodPost& post) const {
 }
 
 void Donor::update(EventType event, const FoodPost& post) {
+    if (!concerns(event, post)) {
+        return;
+    }
     addMessage("[" + eventName(event) + "] Your post #" + to_string(post.id()) + ": " + post.describe());
 }
 
-bool Receiver::wants(EventType event, const FoodPost& post) const {
+// Matching new or re-opened posts, urgent posts of a wanted type, and its own wins.
+bool Receiver::concerns(EventType event, const FoodPost& post) const {
     if (event == EventType::PostLive || event == EventType::ClaimCancelled) {
         return wantsArea(post.area()) && wantsType(post.typeName());
     }
@@ -71,6 +76,9 @@ bool Receiver::wants(EventType event, const FoodPost& post) const {
 }
 
 void Receiver::update(EventType event, const FoodPost& post) {
+    if (!concerns(event, post)) {
+        return;
+    }
     string from = "unknown donor";
     if (post.donor()) {
         from = post.donor()->businessName();

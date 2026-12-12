@@ -35,11 +35,11 @@ static shared_ptr<Receiver> newReceiver(int id, const string& name) {
 }
 
 static string tryAction(FoodPost& post, const string& action) {
-    PickFirst strategy;
+    post.setPickupStrategy(make_shared<PickFirst>());
     try {
         if (action == "publish") { post.publish(); }
         else if (action == "claim") { post.requestClaim(ClaimRequest{newReceiver(9, "Late"), 0}); }
-        else if (action == "resolve") { post.resolveClaims(strategy); }
+        else if (action == "resolve") { post.resolveClaims(); }
         else if (action == "cancel") { post.cancelClaim(); }
         else if (action == "pickup") { post.confirmPickup(); }
         else if (action == "expire") { post.expire(); }
@@ -51,10 +51,10 @@ static string tryAction(FoodPost& post, const string& action) {
 
 static shared_ptr<FoodPost> reservedPost() {
     shared_ptr<FoodPost> post = newPost();
-    PickFirst strategy;
+    post->setPickupStrategy(make_shared<PickFirst>());
     post->publish();
     post->requestClaim(ClaimRequest{newReceiver(2, "Sara"), 1});
-    post->resolveClaims(strategy);
+    post->resolveClaims();
     return post;
 }
 

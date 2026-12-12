@@ -1,6 +1,7 @@
 #include "models/food_post.hpp"
 #include "models/users.hpp"
 #include "patterns/state/states.hpp"
+#include "patterns/strategy/strategies.hpp"
 using namespace std;
 
 FoodPost::FoodPost(int id, const shared_ptr<Donor>& donor, const PostData& data, int now)
@@ -8,7 +9,7 @@ FoodPost::FoodPost(int id, const shared_ptr<Donor>& donor, const PostData& data,
       area_(data.area), x_(data.x), y_(data.y), createdAt_(now),
       expiresAt_(now + data.minutesUntilExpiry), allergens_(data.allergens),
       requiresFridge_(data.requiresFridge), urgent_(false),
-      state_(make_shared<DraftState>()) {}
+      state_(make_shared<DraftState>()), pickupStrategy_(make_shared<FirstComeFirstServed>()) {}
 
 void FoodPost::publish() {
     shared_ptr<PostState> current = state_;
@@ -20,9 +21,14 @@ void FoodPost::requestClaim(const ClaimRequest& request) {
     current->requestClaim(*this, request);
 }
 
-void FoodPost::resolveClaims(const PickupStrategy& strategy) {
+void FoodPost::resolveClaims() {
     shared_ptr<PostState> current = state_;
-    current->resolveClaims(*this, strategy);
+    current->resolveClaims(*this);
+}
+
+// Delegation: the post does not choose the winner itself, its strategy does.
+int FoodPost::performChoose() const {
+    return pickupStrategy_->choose(requests_, *this);
 }
 
 void FoodPost::cancelClaim() {

@@ -6,7 +6,6 @@
 using namespace std;
 
 class FoodPost;
-class PickupStrategy;
 class Receiver;
 
 // State (abstract): one step of a post's life. By default every action is refused
@@ -18,7 +17,7 @@ public:
 
     virtual void publish(FoodPost& post);
     virtual void requestClaim(FoodPost& post, const ClaimRequest& request);
-    virtual void resolveClaims(FoodPost& post, const PickupStrategy& strategy);
+    virtual void resolveClaims(FoodPost& post);
     virtual void cancelClaim(FoodPost& post);
     virtual void confirmPickup(FoodPost& post);
     virtual void expire(FoodPost& post);

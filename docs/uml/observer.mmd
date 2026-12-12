@@ -1,28 +1,45 @@
-%% Observer: PostBoard (Subject) only knows the abstract Observer.
+%% Observer: PostBoard (Concrete Subject) implements Subject and only knows the Observer interface.
 classDiagram
-  class PostBoard {
-    <<Subject>>
-    -observers_ vector~shared_ptr~Observer~~
-    +subscribe(observer)
-    +unsubscribe(observer)
-    +publishEvent(event, post)
+  class Subject {
+    <<interface>>
+    +registerObserver(observer)*
+    +removeObserver(observer)*
+    +notifyObservers()*
   }
   class Observer {
-    <<abstract Observer>>
-    +wants(event, post) bool
-    +update(event, post)
+    <<interface>>
+    +update(event, post)*
+  }
+  class PostBoard {
+    <<Concrete Subject>>
+    -event_ EventType
+    -post_ pointer to the current FoodPost
+    -observers_ vector~shared_ptr~Observer~~
+    +registerObserver(observer)
+    +removeObserver(observer)
+    +notifyObservers()
+    +setEvent(event, post)
+    +eventChanged()
+    +currentEvent() EventType
   }
   class User {
     <<abstract>>
     +inbox() vector~string~
+    +addMessage(message)
   }
   class Donor {
     <<Concrete Observer>>
+    +update(event, post)
+    -concerns(event, post) bool
   }
   class Receiver {
     <<Concrete Observer>>
+    +update(event, post)
+    -concerns(event, post) bool
   }
-  PostBoard o--> "*" Observer : observers_
-  Observer <|-- User
+  Subject <|.. PostBoard
+  Observer <|.. User
   User <|-- Donor
   User <|-- Receiver
+  Subject --> Observer : observers
+  PostBoard o--> "*" Observer : observers_

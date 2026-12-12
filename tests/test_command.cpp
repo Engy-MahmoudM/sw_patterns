@@ -3,7 +3,7 @@
 #include <vector>
 #include "test_helper.hpp"
 #include "common/errors.hpp"
-#include "patterns/command/command_history.hpp"
+#include "patterns/command/command_invoker.hpp"
 #include "patterns/facade/surplus_service.hpp"
 #include "protocol/command_router.hpp"
 using namespace std;
@@ -27,9 +27,9 @@ static string state(const SurplusService& service) {
 }
 
 int main() {
-    CommandHistory empty;
+    CommandInvoker empty;
     try {
-        empty.undoLast();
+        empty.undoButtonWasPushed();
         check(false, "undo with no history should throw");
     } catch (const InvalidActionError& error) {
         check(string(error.what()) == "Nothing to undo", "undo with an empty history is refused");

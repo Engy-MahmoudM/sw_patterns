@@ -13,8 +13,8 @@ classDiagram
     +setStrategy(name)
     +listPosts(filter) vector~PostSummary~
   }
-  class PostFactory {
-    <<Subsystem>>
+  class PostCreator {
+    <<Subsystem: Factory Method>>
   }
   class Validator {
     <<Subsystem: chain>>
@@ -28,6 +28,9 @@ classDiagram
   class PickupStrategy {
     <<Subsystem>>
   }
+  class CommandInvoker {
+    <<Subsystem>>
+  }
   class Clock {
     <<Subsystem>>
   }
@@ -38,11 +41,12 @@ classDiagram
   class demo_main {
     <<Client>>
   }
-  SurplusService --> PostFactory
+  SurplusService --> PostCreator
   SurplusService --> Validator
   SurplusService --> PostRepository
   SurplusService --> PostBoard
   SurplusService --> PickupStrategy
+  SurplusService --> CommandInvoker
   SurplusService *-- Clock
   CommandRouter --> SurplusService
   demo_main ..> SurplusService

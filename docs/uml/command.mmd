@@ -1,49 +1,52 @@
-%% Command (Tier 2): resolve and cancel as objects that can be undone.
+%% Command (Tier 2): CommandInvoker holds a command in its slot; each command has one Receiver (FoodPost).
 classDiagram
-  class Command {
-    <<abstract Command>>
-    +execute()
+  class SurplusService {
+    <<Client>>
+    +resolveClaims(postId) int
+    +cancelClaim(postId)
     +undo()
+  }
+  class CommandInvoker {
+    <<Invoker>>
+    -slot_ shared_ptr~Command~
+    -done_ vector~shared_ptr~Command~~
+    +setCommand(command)
+    +buttonWasPressed()
+    +undoButtonWasPushed()
+  }
+  class Command {
+    <<interface>>
+    +execute()*
+    +undo()*
   }
   class ResolveClaimsCommand {
     <<Concrete Command>>
-    -post_
-    -strategy_
-    -board_
-    +winnerId() int
+    -post_ shared_ptr~FoodPost~
+    -strategy_ shared_ptr~PickupStrategy~
+    +execute()
+    +undo()
   }
   class CancelClaimCommand {
     <<Concrete Command>>
-    -post_
-    -board_
+    -post_ shared_ptr~FoodPost~
     -previousWinner_
     -previousRequests_
-  }
-  class CommandHistory {
-    <<Invoker>>
-    -done_ vector~shared_ptr~Command~~
-    +run(command)
-    +undoLast()
+    +execute()
+    +undo()
   }
   class FoodPost {
-    <<Receiver: state checks each step>>
-    +resolveClaims(strategy)
+    <<Receiver>>
+    +resolveClaims()
     +cancelClaim()
     +undoResolve()
     +undoCancel(winner, requests)
   }
-  class PostBoard {
-    <<Receiver: alerts>>
-  }
-  class SurplusService {
-    <<Client>>
-    +undo()
-  }
-  Command <|-- ResolveClaimsCommand
-  Command <|-- CancelClaimCommand
-  CommandHistory o--> "*" Command : done_
-  ResolveClaimsCommand --> FoodPost
-  ResolveClaimsCommand --> PostBoard
-  CancelClaimCommand --> FoodPost
-  CancelClaimCommand --> PostBoard
-  SurplusService --> CommandHistory
+  SurplusService --> CommandInvoker
+  SurplusService ..> ResolveClaimsCommand : creates
+  SurplusService ..> CancelClaimCommand : creates
+  SurplusService --> FoodPost
+  CommandInvoker --> Command : slot_
+  Command <|.. ResolveClaimsCommand
+  Command <|.. CancelClaimCommand
+  ResolveClaimsCommand --> FoodPost : post_
+  CancelClaimCommand --> FoodPost : post_

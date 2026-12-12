@@ -77,12 +77,16 @@ int main() {
     check(firstCome.name() == "FIRST_COME" && charityFirst.name() == "CHARITY_FIRST" &&
               closestFirst.name() == "CLOSEST_FIRST", "names match the protocol words");
 
-    shared_ptr<PickupStrategy> current = make_shared<CharityFirst>();
+    check(post->pickupStrategy()->name() == "FIRST_COME", "a new post starts with FIRST_COME");
     post->publish();
     post->requestClaim(makeRequest(sara, 20));
     post->requestClaim(makeRequest(omar, 10));
     post->requestClaim(makeRequest(hope, 30));
-    post->resolveClaims(*current);
+    check(post->performChoose() == 1, "performChoose() delegates to the post's strategy (FIRST_COME picks Omar)");
+    post->setPickupStrategy(make_shared<CharityFirst>());
+    check(post->performChoose() == 2, "after setPickupStrategy(CHARITY_FIRST) the same post picks Hope");
+    post->resolveClaims();
     check(post->stateName() == "Reserved" && post->claimedBy() == hope, "FoodPost resolved with CHARITY_FIRST gives Hope");
+    check(post->history().back() == "Reserved for Hope Kitchen (rule CHARITY_FIRST)", "the history names the rule used");
     return testResult();
 }

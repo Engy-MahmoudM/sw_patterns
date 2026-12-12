@@ -3,7 +3,7 @@
 #include "models/food_post.hpp"
 #include "patterns/adapter/channels.hpp"
 #include "patterns/adapter/fake_services.hpp"
-#include "patterns/command/command_history.hpp"
+#include "patterns/command/command_invoker.hpp"
 #include "patterns/decorator/pickup_options.hpp"
 using namespace std;
 
@@ -38,7 +38,7 @@ void SurplusService::setChannel(int receiverId, const string& channelName) {
 }
 
 void SurplusService::undo() {
-    history_->undoLast();
+    invoker_->undoButtonWasPushed();
 }
 
 void SurplusService::addChannelStats(vector<SummaryStat>& stats) const {

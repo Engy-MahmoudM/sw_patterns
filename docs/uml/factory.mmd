@@ -1,35 +1,77 @@
-%% Factory: PostFactory is the only place with an if/else on the post type.
+%% Factory Method: PostCreator (Creator) defines orderPost(); each Concrete Creator implements createPost().
 classDiagram
-  class PostFactory {
-    <<Creator>>
-    +createPost(id, donor, data, now) shared_ptr~FoodPost~
-  }
+  direction LR
   class FoodPost {
     <<abstract Product>>
+    +typeName()* string
+    +maxShelfMinutes()* int
+    +needsAllergenList()* bool
+    +defaultUnit()* string
+    +describe()* string
+  }
+  class CookedMeal {
+    <<Concrete Product>>
     +typeName() string
     +maxShelfMinutes() int
     +needsAllergenList() bool
     +defaultUnit() string
     +describe() string
   }
-  class CookedMeal {
-    <<Concrete Product>>
-  }
   class BakeryItem {
     <<Concrete Product>>
+    +typeName() string
+    +maxShelfMinutes() int
+    +needsAllergenList() bool
+    +defaultUnit() string
+    +describe() string
   }
   class PackagedFood {
     <<Concrete Product>>
+    +typeName() string
+    +maxShelfMinutes() int
+    +needsAllergenList() bool
+    +defaultUnit() string
+    +describe() string
   }
   class Produce {
     <<Concrete Product>>
+    +typeName() string
+    +maxShelfMinutes() int
+    +needsAllergenList() bool
+    +defaultUnit() string
+    +describe() string
   }
-  class PostData {
-    <<input data>>
+  class PostCreator {
+    <<abstract Creator>>
+    +orderPost(id, donor, data, now) FoodPost
+    #createPost(...)* FoodPost
+  }
+  class CookedMealCreator {
+    <<Concrete Creator>>
+    #createPost(...) FoodPost
+  }
+  class BakeryItemCreator {
+    <<Concrete Creator>>
+    #createPost(...) FoodPost
+  }
+  class PackagedFoodCreator {
+    <<Concrete Creator>>
+    #createPost(...) FoodPost
+  }
+  class ProduceCreator {
+    <<Concrete Creator>>
+    #createPost(...) FoodPost
   }
   FoodPost <|-- CookedMeal
   FoodPost <|-- BakeryItem
   FoodPost <|-- PackagedFood
   FoodPost <|-- Produce
-  PostFactory ..> FoodPost : creates
-  PostFactory ..> PostData : reads
+  PostCreator <|-- CookedMealCreator
+  PostCreator <|-- BakeryItemCreator
+  PostCreator <|-- PackagedFoodCreator
+  PostCreator <|-- ProduceCreator
+  PostCreator ..> FoodPost : orderPost() uses
+  CookedMealCreator ..> CookedMeal : creates
+  BakeryItemCreator ..> BakeryItem : creates
+  PackagedFoodCreator ..> PackagedFood : creates
+  ProduceCreator ..> Produce : creates

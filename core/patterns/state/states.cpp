@@ -9,7 +9,7 @@ using namespace std;
 
 void PostState::publish(FoodPost&) { refuse("publish"); }
 void PostState::requestClaim(FoodPost&, const ClaimRequest&) { refuse("claim"); }
-void PostState::resolveClaims(FoodPost&, const PickupStrategy&) { refuse("resolve claims"); }
+void PostState::resolveClaims(FoodPost&) { refuse("resolve claims"); }
 void PostState::cancelClaim(FoodPost&) { refuse("cancel claim"); }
 void PostState::confirmPickup(FoodPost&) { refuse("confirm pickup"); }
 void PostState::expire(FoodPost&) { refuse("expire"); }
@@ -40,15 +40,15 @@ void LiveState::requestClaim(FoodPost& post, const ClaimRequest& request) {
     post.addHistory("Claim requested by " + request.receiver->name());
 }
 
-void LiveState::resolveClaims(FoodPost& post, const PickupStrategy& strategy) {
-    int index = strategy.choose(post.requests(), post);
+void LiveState::resolveClaims(FoodPost& post) {
+    int index = post.performChoose();
     if (index < 0) {
         throw InvalidActionError("Cannot resolve claims: no claim requests");
     }
     shared_ptr<Receiver> winner = post.requests()[static_cast<size_t>(index)].receiver;
     post.setClaimedBy(winner);
     post.setState(make_shared<ReservedState>());
-    post.addHistory("Reserved for " + winner->name() + " (rule " + strategy.name() + ")");
+    post.addHistory("Reserved for " + winner->name() + " (rule " + post.pickupStrategy()->name() + ")");
 }
 
 void LiveState::expire(FoodPost& post) {

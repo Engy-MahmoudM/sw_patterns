@@ -1,4 +1,5 @@
 #pragma once
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -8,12 +9,12 @@
 using namespace std;
 
 class FoodPost;
-class PostFactory;
+class PostCreator;
 class Validator;
 class PostRepository;
 class PostBoard;
 class PickupStrategy;
-class CommandHistory;
+class CommandInvoker;
 class FakeSmsApi;
 class FakeWhatsAppApi;
 class FakeEmailApi;
@@ -63,7 +64,8 @@ struct SummaryStat {
 };
 
 // Facade: the one entry point to the core. It wires the subsystems together
-// (factory, safety chain, repository, board, pickup strategy, clock) and hides them.
+// (post creators, safety chain, repository, board, pickup strategy, invoker, clock) and hides them.
+// It is also the Client of the patterns: it creates the concrete objects and connects them.
 class SurplusService {
 public:
     SurplusService();
@@ -99,18 +101,19 @@ private:
     shared_ptr<Receiver> findReceiver(int id) const;
     shared_ptr<User> findUser(int id) const;
     shared_ptr<FoodPost> findPost(int id) const;
+    shared_ptr<PostCreator> findCreator(const string& postType) const;
     PostSummary summarize(const FoodPost& post) const;
     void addDonorStats(vector<SummaryStat>& stats) const;
     void addChannelStats(vector<SummaryStat>& stats) const;
 
     Clock clock_;
-    shared_ptr<PostFactory> factory_;
+    map<string, shared_ptr<PostCreator>> creators_;
     shared_ptr<Validator> safetyChain_;
     shared_ptr<PostRepository> repository_;
     shared_ptr<PostBoard> board_;
     shared_ptr<PickupStrategy> strategy_;
     shared_ptr<PickupStrategy> urgentStrategy_;
-    shared_ptr<CommandHistory> history_;
+    shared_ptr<CommandInvoker> invoker_;
     shared_ptr<FakeSmsApi> smsApi_;
     shared_ptr<FakeWhatsAppApi> whatsAppApi_;
     shared_ptr<FakeEmailApi> emailApi_;

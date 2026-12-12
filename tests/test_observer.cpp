@@ -5,13 +5,13 @@
 #include "models/food_post.hpp"
 #include "models/users.hpp"
 #include "patterns/observer/post_board.hpp"
+#include "patterns/observer/subject.hpp"
 using namespace std;
 
 // Test-only Concrete Observer: counts every event it receives.
 class CountingObserver : public Observer {
 public:
     CountingObserver() : count(0) {}
-    bool wants(EventType, const FoodPost&) const override { return true; }
     void update(EventType, const FoodPost&) override { count = count + 1; }
     int count;
 };
@@ -42,38 +42,42 @@ int main() {
         5, "Hope Kitchen", ReceiverType::CHARITY, "Maadi", 8, 8, listOf("Maadi"), listOf("cooked"));
 
     PostBoard board;
-    board.subscribe(bakery);
-    board.subscribe(hotel);
-    board.subscribe(sara);
-    board.subscribe(omar);
-    board.subscribe(hope);
-    board.subscribe(sara);
-    check(board.observerCount() == 5, "subscribing twice does not add a duplicate");
+    Subject& subject = board;
+    subject.registerObserver(bakery);
+    subject.registerObserver(hotel);
+    subject.registerObserver(sara);
+    subject.registerObserver(omar);
+    subject.registerObserver(hope);
+    subject.registerObserver(sara);
+    check(board.observerCount() == 5, "registering twice does not add a duplicate");
 
     shared_ptr<FoodPost> post = bakeryPost(1, bakery);
-    board.publishEvent(EventType::PostLive, *post);
+    board.setEvent(EventType::PostLive, *post);
+    check(board.currentEvent() == EventType::PostLive, "the board keeps the latest event as its state");
     check(sara->inbox().size() == 1, "matching receiver (area + type) gets PostLive");
     check(omar->inbox().empty(), "receiver in another area does not get PostLive");
     check(hope->inbox().empty(), "receiver wanting another food type does not get PostLive");
     check(bakery->inbox().empty(), "donor is not told about its own PostLive");
     check(sara->inbox()[0].find("[PostLive] Post #1") == 0, "message names the event and the post");
 
-    board.publishEvent(EventType::PostUrgent, *post);
+    board.setEvent(EventType::PostUrgent, *post);
     check(omar->inbox().size() == 1, "PostUrgent ignores the area filter");
     check(hope->inbox().empty(), "PostUrgent still respects the food type");
 
-    board.publishEvent(EventType::PostExpired, *post);
+    board.setEvent(EventType::PostExpired, *post);
     check(bakery->inbox().size() == 1, "donor is told when its own post expires");
     check(hotel->inbox().empty(), "other donors are not told");
 
-    board.unsubscribe(sara);
-    board.publishEvent(EventType::PostLive, *post);
-    check(sara->inbox().size() == 2, "unsubscribed receiver gets no more messages");
+    subject.removeObserver(sara);
+    board.setEvent(EventType::PostLive, *post);
+    check(sara->inbox().size() == 2, "removed receiver gets no more messages");
 
     shared_ptr<CountingObserver> counter = make_shared<CountingObserver>();
-    board.subscribe(counter);
-    board.publishEvent(EventType::PostLive, *post);
-    board.publishEvent(EventType::PostPickedUp, *post);
+    subject.registerObserver(counter);
+    board.setEvent(EventType::PostLive, *post);
+    board.setEvent(EventType::PostPickedUp, *post);
     check(counter->count == 2, "CountingObserver works without changing PostBoard");
+    subject.notifyObservers();
+    check(counter->count == 3, "notifyObservers() sends the current event again to every observer");
     return testResult();
 }

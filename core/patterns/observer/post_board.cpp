@@ -1,7 +1,9 @@
 #include "patterns/observer/post_board.hpp"
 using namespace std;
 
-void PostBoard::subscribe(const shared_ptr<Observer>& observer) {
+PostBoard::PostBoard() : event_(EventType::PostLive), post_(nullptr) {}
+
+void PostBoard::registerObserver(const shared_ptr<Observer>& observer) {
     for (const shared_ptr<Observer>& existing : observers_) {
         if (existing == observer) {
             return;
@@ -10,7 +12,7 @@ void PostBoard::subscribe(const shared_ptr<Observer>& observer) {
     observers_.push_back(observer);
 }
 
-void PostBoard::unsubscribe(const shared_ptr<Observer>& observer) {
+void PostBoard::removeObserver(const shared_ptr<Observer>& observer) {
     vector<shared_ptr<Observer>> kept;
     for (const shared_ptr<Observer>& existing : observers_) {
         if (existing != observer) {
@@ -20,12 +22,23 @@ void PostBoard::unsubscribe(const shared_ptr<Observer>& observer) {
     observers_ = kept;
 }
 
-void PostBoard::publishEvent(EventType event, const FoodPost& post) {
-    for (const shared_ptr<Observer>& observer : observers_) {
-        if (observer->wants(event, post)) {
-            observer->update(event, post);
-        }
+void PostBoard::notifyObservers() {
+    if (post_ == nullptr) {
+        return;
     }
+    for (const shared_ptr<Observer>& observer : observers_) {
+        observer->update(event_, *post_);
+    }
+}
+
+void PostBoard::setEvent(EventType event, const FoodPost& post) {
+    event_ = event;
+    post_ = &post;
+    eventChanged();
+}
+
+void PostBoard::eventChanged() {
+    notifyObservers();
 }
 
 int PostBoard::observerCount() const {

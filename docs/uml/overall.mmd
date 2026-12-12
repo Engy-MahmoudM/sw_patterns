@@ -13,11 +13,11 @@ classDiagram
   class SurplusService {
     <<Facade>>
   }
-  class PostFactory {
-    <<Factory: Creator>>
+  class PostCreator {
+    <<Factory Method: Creator>>
   }
   class FoodPost {
-    <<Factory Product + State Context>>
+    <<Factory Product + State and Strategy Context>>
   }
   class PostState {
     <<abstract State>>
@@ -25,11 +25,14 @@ classDiagram
   class Validator {
     <<abstract Handler>>
   }
+  class Subject {
+    <<interface>>
+  }
   class PostBoard {
-    <<Observer: Subject>>
+    <<Observer: Concrete Subject>>
   }
   class Observer {
-    <<abstract Observer>>
+    <<interface>>
   }
   class User {
     <<abstract>>
@@ -41,7 +44,7 @@ classDiagram
     <<Concrete Observer>>
   }
   class PickupStrategy {
-    <<abstract Strategy>>
+    <<interface: Strategy>>
   }
   class PostRepository {
     <<Repository>>
@@ -50,20 +53,21 @@ classDiagram
   PythonGUI ..> server_main : stdin / stdout text protocol
   server_main --> CommandRouter
   CommandRouter --> SurplusService
-  SurplusService --> PostFactory
+  SurplusService --> PostCreator
   SurplusService --> Validator
   SurplusService --> PostBoard
-  SurplusService --> PickupStrategy
+  SurplusService ..> PickupStrategy : chooses
   SurplusService --> PostRepository
   SurplusService *-- Clock
-  PostFactory ..> FoodPost : creates
+  PostCreator ..> FoodPost : creates
   PostRepository o--> "*" FoodPost
   FoodPost o--> PostState
   FoodPost --> Donor : donor
   FoodPost --> Receiver : claimedBy
-  PostState ..> PickupStrategy : resolveClaims
+  FoodPost o--> PickupStrategy : pickupStrategy_
   Validator ..> FoodPost : checks
+  Subject <|.. PostBoard
   PostBoard o--> "*" Observer
-  Observer <|-- User
+  Observer <|.. User
   User <|-- Donor
   User <|-- Receiver
