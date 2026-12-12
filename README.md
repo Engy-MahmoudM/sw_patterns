@@ -1,6 +1,6 @@
 # Savr
 
-Repository: https://github.com/Engy-MahmoudM/Pattern
+Repository: https://github.com/Engy-MahmoudM/sw_patterns
 
 Surplus food sharing system for the Software Design Patterns course.
 Donors post surplus food, a safety chain checks each post, matching receivers are alerted, a fair

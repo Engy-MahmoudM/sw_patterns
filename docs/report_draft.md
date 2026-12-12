@@ -122,7 +122,7 @@ rendered yet; check each one once.)*
 
 ## 7. Implementation (GitHub Link)
 
-Repository: **https://github.com/Engy-MahmoudM/Pattern**. Folder tour and exact build commands: `README.md`.
+Repository: **https://github.com/Engy-MahmoudM/sw_patterns**. Folder tour and exact build commands: `README.md`.
 
 - **C++17 core:** standard library only, CMake, `/W4` on MSVC (`-Wall -Wextra` elsewhere), 0 warnings.
 - **Tests:** 12 test programs, one per pattern plus models, protocol, urgency and the three Tier 2 patterns. All pass under `ctest`.
