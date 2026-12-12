@@ -17,7 +17,6 @@ Patterns: **Tier 1:** Factory, State, Observer, Strategy, Chain of Responsibilit
 
 | Path | What is there |
 |---|---|
-| `baseline_before/messy_version.cpp` | the deliberately messy "before" version (one file, no patterns) |
 | `core/common/` | `Clock` (simulated minutes), the error types, `EventType` |
 | `core/models/` | `User`, `Donor`, `Receiver`; `FoodPost` and its 4 food types; `PostData`, `ClaimRequest` |
 | `core/repository/` | `PostRepository`: stores and finds posts |
@@ -32,9 +31,8 @@ Patterns: **Tier 1:** Factory, State, Observer, Strategy, Chain of Responsibilit
 | `core/apps/` | `server_main.cpp` (used by the GUI), `demo_main.cpp` (console demo) |
 | `tests/` | one test program per pattern, plus models, protocol and urgency |
 | `gui/` | `main.py`, `backend_client.py`, `theme.py` (colours, fonts, styles), `sidebar.py`, `tabs/` (Users, Donor, Receiver, Board, Time and rules) |
-| `docs/` | `walkthrough.md` (one section per build step), `change_requests.md`, `Savr_Report Final.docx` (the report), `uml/` (Mermaid), `screenshots/`, `contribution_notes.md` |
 
-Suggested reading order: `baseline_before/messy_version.cpp`, then `core/models/food_post.hpp`, then
+Suggested reading order: `core/models/food_post.hpp`, then
 the patterns in build order (factory, state, chain, observer, strategy), then
 `core/patterns/facade/surplus_service.cpp`, then `core/protocol/command_router.cpp`, then `gui/main.py`.
 

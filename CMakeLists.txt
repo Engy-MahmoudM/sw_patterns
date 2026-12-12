@@ -30,4 +30,3 @@ foreach(name ${TEST_NAMES})
   add_test(NAME ${name} COMMAND test_${name})
 endforeach()
 
-add_executable(messy_version baseline_before/messy_version.cpp)
