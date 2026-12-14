@@ -16,9 +16,10 @@ class ReceiverTab:
         card.grid(row=2, column=0, sticky="nsew", pady=(18, 0))
         columns = ("Id", "Title", "Type", "Donor", "Area", "Minutes left", "Urgent")
         self.posts = make_table(body, columns, (45, 200, 90, 150, 110, 105, 75), height=5)
-        self.posts.pack(fill="both", expand=True)
+        # The button is packed first at the bottom so the table cannot push it out of view.
         ttk.Button(body, text="Request claim", style="Accent.TButton", command=self.request_claim).pack(
-            anchor="e", pady=(14, 0))
+            side="bottom", anchor="e", pady=(14, 0))
+        self.posts.pack(fill="both", expand=True)
 
         card, body = make_card(self.frame, "Inbox")
         card.grid(row=3, column=0, sticky="nsew", pady=(18, 0))

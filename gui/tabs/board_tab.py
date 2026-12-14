@@ -22,12 +22,13 @@ class BoardTab:
         card.grid(row=2, column=0, sticky="nsew", pady=(18, 0))
         columns = ("Id", "Title", "Type", "State", "Donor", "Area", "Minutes left", "Winner", "Urgent")
         self.table = make_table(body, columns, (40, 150, 75, 85, 110, 80, 95, 115, 65), height=6)
+        # The buttons are packed first at the bottom so the table cannot push them out of view.
+        self.build_buttons(body)
         self.table.pack(fill="both", expand=True)
         for state_name in STATE_COLOURS:
             self.table.tag_configure(state_name, background=STATE_COLOURS[state_name])
         self.table.tag_configure("Expired", foreground=MUTED)
         self.table.bind("<<TreeviewSelect>>", self.on_select)
-        self.build_buttons(body)
 
         card, body = make_card(self.frame, "History of the selected post")
         card.grid(row=3, column=0, sticky="nsew", pady=(18, 0))
@@ -56,7 +57,7 @@ class BoardTab:
 
     def build_buttons(self, body):
         row = ttk.Frame(body, style="Card.TFrame")
-        row.pack(fill="x", pady=(14, 0))
+        row.pack(side="bottom", fill="x", pady=(14, 0))
         ttk.Button(row, text="Resolve claims", style="Accent.TButton", command=self.resolve_claims).pack(
             side="left")
         ttk.Button(row, text="Cancel claim", command=self.cancel_claim).pack(side="left", padx=(8, 0))
